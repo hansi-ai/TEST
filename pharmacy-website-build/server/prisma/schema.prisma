@@ -1,0 +1,152 @@
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider  = "postgresql"
+    url       = env("DATABASE_URL")
+    directUrl = env("DIRECT_URL")
+}
+
+// User model
+model User {
+    id            String         @id @default(uuid())
+    auth0Id       String         @unique
+    email         String         @unique
+    name          String?
+    phone         String?
+    address       String?
+    birthday      DateTime?
+    role          UserRole       @default(CUSTOMER)
+    createdAt     DateTime       @default(now())
+    updatedAt     DateTime       @updatedAt
+    orders        Order[]
+    reviews       Review[]
+    prescriptions Prescription[]
+}
+
+enum UserRole {
+    CUSTOMER
+    ADMIN
+    PHARMACIST
+}
+
+// Product model
+model Product {
+    id          String      @id @default(uuid())
+    name        String
+    description String?
+    price       Decimal     @db.Decimal(10, 2)
+    category    String
+    stock       Int
+    imageUrl    String?
+    isDeleted   Boolean     @default(false)
+    deletedAt   DateTime?
+    createdAt   DateTime    @default(now())
+    updatedAt   DateTime    @updatedAt
+    orderItems  OrderItem[]
+    reviews     Review[]
+}
+
+// Order model
+model Order {
+    id        String      @id @default(uuid())
+    userId    String
+    user      User        @relation(fields: [userId], references: [id])
+    status    OrderStatus @default(PENDING)
+    total     Decimal     @db.Decimal(10, 2)
+    createdAt DateTime    @default(now())
+    updatedAt DateTime    @updatedAt
+    items     OrderItem[]
+}
+
+enum OrderStatus {
+    PENDING
+    CONFIRMED
+    PROCESSING
+    SHIPPED
+    DELIVERED
+    CANCELLED
+}
+
+// OrderItem model
+model OrderItem {
+    id        String  @id @default(uuid())
+    orderId   String
+    order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+    productId String
+    product   Product @relation(fields: [productId], references: [id])
+    quantity  Int
+    price     Decimal @db.Decimal(10, 2)
+}
+
+// Review model
+model Review {
+    id        String   @id @default(uuid())
+    userId    String
+    user      User     @relation(fields: [userId], references: [id])
+    productId String
+    product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+    rating    Int
+    comment   String?
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@unique([userId, productId])
+}
+
+// Prescription model
+model Prescription {
+    id        String             @id @default(uuid())
+    userId    String
+    user      User               @relation(fields: [userId], references: [id])
+    imageUrl  String
+    status    PrescriptionStatus @default(PENDING)
+    notes     String?
+    createdAt DateTime           @default(now())
+    updatedAt DateTime           @updatedAt
+}
+
+enum PrescriptionStatus {
+    PENDING
+    APPROVED
+    REJECTED
+}
+
+// Message model
+model Message {
+    id        String        @id @default(uuid())
+    name      String
+    email     String
+    subject   String
+    message   String
+    status    MessageStatus @default(UNREAD)
+    reply     String?
+    createdAt DateTime      @default(now())
+    updatedAt DateTime      @updatedAt
+}
+
+enum MessageStatus {
+    UNREAD
+    READ
+    REPLIED
+}
+
+// PharmacyReview model (general reviews, not product-specific)
+model PharmacyReview {
+    id        String               @id @default(uuid())
+    name      String
+    email     String
+    rating    Int
+    comment   String
+    imageUrl  String?
+    status    PharmacyReviewStatus @default(PENDING)
+    createdAt DateTime             @default(now())
+    updatedAt DateTime             @updatedAt
+}
+
+enum PharmacyReviewStatus {
+    PENDING
+    APPROVED
+    REJECTED
+}
